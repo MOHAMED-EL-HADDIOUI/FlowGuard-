@@ -1,0 +1,361 @@
+groups:
+  - name: flowguard_api
+    interval: 30s
+    rules:
+      # High Error Rate
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum(rate(http_requests_total{job="flowguard-api",status=~"5.."}[5m]))
+            /
+            sum(rate(http_requests_total{job="flowguard-api"}[5m]))
+          ) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: "High error rate detected in API"
+          description: "API error rate is {{ $value | humanizePercentage }} (threshold: 5%)"
+
+      # High Response Time
+      - alert: HighResponseTime
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(http_request_duration_seconds_bucket{job="flowguard-api"}[5m])) by (le)
+          ) > 1
+        for: 5m
+        labels:
+          severity: warning
+          service: api
+        annotations:
+          summary: "High response time in API"
+          description: "95th percentile response time is {{ $value }}s (threshold: 1s)"
+
+      # API Down
+      - alert: APIDown
+        expr: up{job="flowguard-api"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: api
+        annotations:
+          summary: "API is down"
+          description: "API instance {{ $labels.pod }} is down"
+
+      # High Request Rate
+      - alert: HighRequestRate
+        expr: |
+          sum(rate(http_requests_total{job="flowguard-api"}[5m])) > 1000
+        for: 5m
+        labels:
+          severity: warning
+          service: api
+        annotations:
+          summary: "High request rate in API"
+          description: "API is receiving {{ $value }} requests/second (threshold: 1000)"
+
+      # Low Request Rate (possible issue)
+      - alert: LowRequestRate
+        expr: |
+          sum(rate(http_requests_total{job="flowguard-api"}[5m])) < 1
+        for: 15m
+        labels:
+          severity: warning
+          service: api
+        annotations:
+          summary: "Unusually low request rate in API"
+          description: "API is receiving only {{ $value }} requests/second"
+
+  - name: flowguard_worker
+    interval: 30s
+    rules:
+      # Worker Down
+      - alert: WorkerDown
+        expr: up{job="flowguard-worker"} == 0
+        for: 2m
+        labels:
+          severity: critical
+          service: worker
+        annotations:
+          summary: "Worker is down"
+          description: "Worker instance {{ $labels.pod }} is down"
+
+      # High Job Failure Rate
+      - alert: HighJobFailureRate
+        expr: |
+          (
+            sum(rate(bullmq_jobs_failed_total{job="flowguard-worker"}[5m]))
+            /
+            sum(rate(bullmq_jobs_completed_total{job="flowguard-worker"}[5m]))
+          ) > 0.1
+        for: 5m
+        labels:
+          severity: critical
+          service: worker
+        annotations:
+          summary: "High job failure rate in Worker"
+          description: "Worker job failure rate is {{ $value | humanizePercentage }} (threshold: 10%)"
+
+      # High Queue Depth
+      - alert: HighQueueDepth
+        expr: bullmq_queue_waiting{job="flowguard-worker"} > 1000
+        for: 10m
+        labels:
+          severity: warning
+          service: worker
+        annotations:
+          summary: "High queue depth in Worker"
+          description: "Queue {{ $labels.queue }} has {{ $value }} waiting jobs (threshold: 1000)"
+
+      # Stalled Jobs
+      - alert: StalledJobs
+        expr: bullmq_queue_stalled{job="flowguard-worker"} > 10
+        for: 5m
+        labels:
+          severity: warning
+          service: worker
+        annotations:
+          summary: "Stalled jobs detected in Worker"
+          description: "Queue {{ $labels.queue }} has {{ $value }} stalled jobs"
+
+      # Slow Job Processing
+      - alert: SlowJobProcessing
+        expr: |
+          histogram_quantile(0.95,
+            sum(rate(bullmq_job_duration_seconds_bucket{job="flowguard-worker"}[5m])) by (le)
+          ) > 30
+        for: 10m
+        labels:
+          severity: warning
+          service: worker
+        annotations:
+          summary: "Slow job processing in Worker"
+          description: "95th percentile job duration is {{ $value }}s (threshold: 30s)"
+
+  - name: flowguard_database
+    interval: 30s
+    rules:
+      # Database Down
+      - alert: DatabaseDown
+        expr: up{job="postgres"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: database
+        annotations:
+          summary: "PostgreSQL is down"
+          description: "PostgreSQL database is unreachable"
+
+      # High Connection Usage
+      - alert: HighDatabaseConnections
+        expr: |
+          (
+            pg_stat_database_numbackends{datname="flowguard"}
+            /
+            pg_settings_max_connections
+          ) > 0.8
+        for: 5m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: "High database connection usage"
+          description: "Database connection usage is {{ $value | humanizePercentage }} (threshold: 80%)"
+
+      # Database Connection Pool Exhausted
+      - alert: DatabasePoolExhausted
+        expr: pg_pool_waiting_connections > 5
+        for: 2m
+        labels:
+          severity: critical
+          service: database
+        annotations:
+          summary: "Database connection pool exhausted"
+          description: "{{ $value }} connections are waiting for a pool connection"
+
+      # Slow Queries
+      - alert: SlowQueries
+        expr: |
+          rate(pg_stat_statements_mean_exec_time_seconds{datname="flowguard"}[5m]) > 1
+        for: 10m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: "Slow database queries detected"
+          description: "Average query execution time is {{ $value }}s (threshold: 1s)"
+
+      # High Database CPU
+      - alert: HighDatabaseCPU
+        expr: |
+          rate(pg_stat_database_blks_read{datname="flowguard"}[5m]) > 1000
+        for: 10m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: "High database CPU usage"
+          description: "Database is reading {{ $value }} blocks/second from disk"
+
+      # Database Deadlocks
+      - alert: DatabaseDeadlocks
+        expr: |
+          increase(pg_stat_database_deadlocks{datname="flowguard"}[5m]) > 0
+        for: 1m
+        labels:
+          severity: warning
+          service: database
+        annotations:
+          summary: "Database deadlocks detected"
+          description: "{{ $value }} deadlocks detected in the last 5 minutes"
+
+  - name: flowguard_redis
+    interval: 30s
+    rules:
+      # Redis Down
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 1m
+        labels:
+          severity: critical
+          service: redis
+        annotations:
+          summary: "Redis is down"
+          description: "Redis instance is unreachable"
+
+      # High Memory Usage
+      - alert: HighRedisMemory
+        expr: |
+          (
+            redis_memory_used_bytes{job="redis"}
+            /
+            redis_memory_max_bytes{job="redis"}
+          ) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "High Redis memory usage"
+          description: "Redis memory usage is {{ $value | humanizePercentage }} (threshold: 90%)"
+
+      # High Eviction Rate
+      - alert: HighRedisEvictionRate
+        expr: |
+          rate(redis_evicted_keys_total{job="redis"}[5m]) > 100
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "High Redis eviction rate"
+          description: "Redis is evicting {{ $value }} keys/second (threshold: 100)"
+
+      # Low Hit Rate
+      - alert: LowRedisHitRate
+        expr: |
+          (
+            rate(redis_keyspace_hits_total{job="redis"}[5m])
+            /
+            (rate(redis_keyspace_hits_total{job="redis"}[5m]) + rate(redis_keyspace_misses_total{job="redis"}[5m]))
+          ) < 0.8
+        for: 10m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "Low Redis cache hit rate"
+          description: "Redis hit rate is {{ $value | humanizePercentage }} (threshold: 80%)"
+
+      # High Connection Count
+      - alert: HighRedisConnections
+        expr: redis_connected_clients{job="redis"} > 100
+        for: 5m
+        labels:
+          severity: warning
+          service: redis
+        annotations:
+          summary: "High Redis connection count"
+          description: "Redis has {{ $value }} connected clients (threshold: 100)"
+
+  - name: flowguard_system
+    interval: 30s
+    rules:
+      # High CPU Usage
+      - alert: HighCPUUsage
+        expr: |
+          (
+            1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))
+          ) > 0.8
+        for: 10m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "High CPU usage on node"
+          description: "Node {{ $labels.node }} CPU usage is {{ $value | humanizePercentage }} (threshold: 80%)"
+
+      # High Memory Usage
+      - alert: HighMemoryUsage
+        expr: |
+          (
+            1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)
+          ) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "High memory usage on node"
+          description: "Node {{ $labels.node }} memory usage is {{ $value | humanizePercentage }} (threshold: 90%)"
+
+      # High Disk Usage
+      - alert: HighDiskUsage
+        expr: |
+          (
+            1 - (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"})
+          ) > 0.85
+        for: 5m
+        labels:
+          severity: warning
+          service: system
+        annotations:
+          summary: "High disk usage on node"
+          description: "Node {{ $labels.node }} disk usage is {{ $value | humanizePercentage }} (threshold: 85%)"
+
+      # Pod Restart Loop
+      - alert: PodRestartLoop
+        expr: |
+          rate(kube_pod_container_status_restarts_total{namespace="flowguard"}[15m]) > 0
+        for: 5m
+        labels:
+          severity: critical
+          service: kubernetes
+        annotations:
+          summary: "Pod is restarting frequently"
+          description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is restarting"
+
+      # Pod Not Ready
+      - alert: PodNotReady
+        expr: |
+          kube_pod_status_phase{namespace="flowguard",phase!~"Running|Succeeded"} == 1
+        for: 5m
+        labels:
+          severity: warning
+          service: kubernetes
+        annotations:
+          summary: "Pod is not ready"
+          description: "Pod {{ $labels.pod }} in namespace {{ $labels.namespace }} is in {{ $labels.phase }} state"
+
+      # Container OOMKilled
+      - alert: ContainerOOMKilled
+        expr: |
+          kube_pod_container_status_last_terminated_reason{namespace="flowguard",reason="OOMKilled"} == 1
+        for: 1m
+        labels:
+          severity: critical
+          service: kubernetes
+        annotations:
+          summary: "Container was OOM killed"
+          description: "Container {{ $labels.container }} in pod {{ $labels.pod }} was killed due to out of memory"

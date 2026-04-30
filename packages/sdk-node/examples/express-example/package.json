@@ -1,0 +1,10 @@
+{
+  "name": "express-example",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "express": "^4.21.0",
+    "flowguard-sdk": "file:../../"
+  }
+}

@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: flowguard-config
+  namespace: flowguard
+data:
+  # API Configuration
+  NODE_ENV: "production"
+  LOG_LEVEL: "info"
+  API_PORT: "3001"
+  API_HOST: "0.0.0.0"
+
+  # Database Configuration
+  POSTGRES_DB: "flowguard"
+  POSTGRES_HOST: "postgres-service"
+  POSTGRES_PORT: "5432"
+
+  # Redis Configuration
+  REDIS_HOST: "redis-service"
+  REDIS_PORT: "6379"
+
+  # Worker Configuration
+  WORKER_CONCURRENCY: "5"
+
+  # Email Provider
+  EMAIL_PROVIDER: "ses"
+  AWS_REGION: "us-east-1"
+
+  # Service Names
+  API_SERVICE_NAME: "flowguard-api"
+  WORKER_SERVICE_NAME: "flowguard-worker"
+  WEB_SERVICE_NAME: "flowguard-web"
+
+  # CORS Origins (update for your domain)
+  ALLOWED_ORIGINS: "https://flowguard.example.com,https://app.flowguard.example.com"
+
+  # Next.js Public Variables
+  NEXT_PUBLIC_API_URL: "https://api.flowguard.example.com"

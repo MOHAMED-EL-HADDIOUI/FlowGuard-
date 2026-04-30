@@ -1,0 +1,28 @@
+name: 'FlowGuard Contract Check'
+description: 'Automatically verify API contracts and block breaking changes using FlowGuard.'
+author: 'FlowGuard Team'
+inputs:
+  api-key:
+    description: 'Your FlowGuard API Key'
+    required: true
+  service:
+    description: 'The name of the service being deployed'
+    required: true
+  env:
+    description: 'The environment to compare against (usually production)'
+    default: 'production'
+    required: false
+  since:
+    description: 'How far back to check for breaking changes'
+    default: '24h'
+    required: false
+  fail-on-breaking:
+    description: 'Whether to fail the build if breaking changes are found'
+    default: 'true'
+    required: false
+runs:
+  using: 'node20'
+  main: 'dist/index.js'
+branding:
+  icon: 'shield'
+  color: 'white'

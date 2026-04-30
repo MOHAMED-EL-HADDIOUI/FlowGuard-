@@ -1,0 +1,36 @@
+{
+  "name": "@flowguard/cli",
+  "version": "1.0.0",
+  "description": "FlowGuard CLI - API Contract Testing Command Line Tool",
+  "type": "module",
+  "bin": {
+    "flowguard": "./dist/index.js"
+  },
+  "main": "./dist/index.js",
+  "scripts": {
+    "build": "tsc && chmod +x dist/index.js",
+    "dev": "tsc --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "dependencies": {
+    "commander": "^11.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "flowguard",
+    "api",
+    "contract-testing",
+    "cli"
+  ],
+  "author": "FlowGuard Team",
+  "license": "MIT"
+}

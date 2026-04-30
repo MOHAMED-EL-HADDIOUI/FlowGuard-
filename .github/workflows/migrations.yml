@@ -1,0 +1,64 @@
+name: Database Migrations
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to run migrations'
+        required: true
+        type: choice
+        options:
+          - staging
+          - production
+      action:
+        description: 'Migration action'
+        required: true
+        type: choice
+        options:
+          - up
+          - down
+          - status
+
+jobs:
+  migrate:
+    name: Run Migrations
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Configure kubectl
+        uses: azure/k8s-set-context@v4
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ github.event.inputs.environment == 'production' && secrets.KUBE_CONFIG_PRODUCTION || secrets.KUBE_CONFIG_STAGING }}
+
+      - name: Run migration
+        run: |
+          NAMESPACE=${{ github.event.inputs.environment == 'production' && 'flowguard' || 'flowguard-staging' }}
+
+          case "${{ github.event.inputs.action }}" in
+            up)
+              kubectl exec -it deployment/api -n $NAMESPACE -- node dist/migrate.js
+              ;;
+            down)
+              kubectl exec -it deployment/api -n $NAMESPACE -- node dist/migrate.js down
+              ;;
+            status)
+              kubectl exec -it deployment/api -n $NAMESPACE -- node dist/migrate.js status
+              ;;
+          esac
+
+      - name: Verify migration
+        run: |
+          NAMESPACE=${{ github.event.inputs.environment == 'production' && 'flowguard' || 'flowguard-staging' }}
+          kubectl exec -it deployment/api -n $NAMESPACE -- node dist/migrate.js status
+
+      - name: Notify completion
+        if: always()
+        uses: 8398a7/action-slack@v3
+        with:
+          status: ${{ job.status }}
+          text: 'Migration ${{ github.event.inputs.action }} on ${{ github.event.inputs.environment }}: ${{ job.status }}'
+          webhook_url: ${{ secrets.SLACK_WEBHOOK }}

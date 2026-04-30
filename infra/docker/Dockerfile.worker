@@ -1,0 +1,30 @@
+FROM node:20-alpine AS base
+RUN corepack enable && corepack prepare pnpm@9.15.4 --activate
+WORKDIR /app
+
+# Install dependencies
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/worker/package.json ./apps/worker/
+COPY packages/contracts/package.json ./packages/contracts/
+COPY packages/diff-engine/package.json ./packages/diff-engine/
+RUN pnpm install --frozen-lockfile --filter worker...
+
+# Build dependencies
+COPY packages/contracts/ ./packages/contracts/
+COPY packages/diff-engine/ ./packages/diff-engine/
+RUN pnpm --filter @flowguard/contracts build && pnpm --filter @flowguard/diff-engine build
+
+# Build worker
+COPY apps/worker/ ./apps/worker/
+RUN pnpm --filter worker build
+
+# Production image
+FROM node:20-alpine
+RUN apk add --no-cache tini
+WORKDIR /app
+COPY --from=base /app/apps/worker/dist ./dist
+COPY --from=base /app/node_modules ./node_modules
+COPY --from=base /app/apps/worker/package.json ./
+
+ENTRYPOINT ["/sbin/tini", "--"]
+CMD ["node", "dist/index.js"]

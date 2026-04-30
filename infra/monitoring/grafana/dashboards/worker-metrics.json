@@ -1,0 +1,91 @@
+{
+  "dashboard": {
+    "title": "FlowGuard Worker Metrics",
+    "tags": ["flowguard", "worker", "bullmq"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Job Processing Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+        "targets": [
+          {
+            "expr": "sum(rate(bullmq_jobs_completed_total{job=\"flowguard-worker\"}[5m]))",
+            "legendFormat": "Completed Jobs/sec"
+          },
+          {
+            "expr": "sum(rate(bullmq_jobs_failed_total{job=\"flowguard-worker\"}[5m]))",
+            "legendFormat": "Failed Jobs/sec"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Queue Depth",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+        "targets": [
+          {
+            "expr": "sum(bullmq_queue_waiting{job=\"flowguard-worker\"}) by (queue)",
+            "legendFormat": "{{queue}} - Waiting"
+          },
+          {
+            "expr": "sum(bullmq_queue_active{job=\"flowguard-worker\"}) by (queue)",
+            "legendFormat": "{{queue}} - Active"
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Job Duration (p95)",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 8},
+        "targets": [
+          {
+            "expr": "histogram_quantile(0.95, sum(rate(bullmq_job_duration_seconds_bucket{job=\"flowguard-worker\"}[5m])) by (le, queue))",
+            "legendFormat": "{{queue}} p95"
+          }
+        ]
+      },
+      {
+        "id": 4,
+        "title": "Job Failure Rate",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 8},
+        "targets": [
+          {
+            "expr": "(sum(rate(bullmq_jobs_failed_total{job=\"flowguard-worker\"}[5m])) / sum(rate(bullmq_jobs_completed_total{job=\"flowguard-worker\"}[5m]))) * 100",
+            "legendFormat": "Failure Rate %"
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Worker CPU Usage",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+        "targets": [
+          {
+            "expr": "sum(rate(container_cpu_usage_seconds_total{pod=~\"worker-.*\"}[5m])) by (pod)",
+            "legendFormat": "{{pod}}"
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Worker Memory Usage",
+        "type": "graph",
+        "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+        "targets": [
+          {
+            "expr": "sum(container_memory_usage_bytes{pod=~\"worker-.*\"}) by (pod)",
+            "legendFormat": "{{pod}}"
+          }
+        ]
+      }
+    ],
+    "refresh": "10s",
+    "time": {"from": "now-1h", "to": "now"}
+  }
+}
