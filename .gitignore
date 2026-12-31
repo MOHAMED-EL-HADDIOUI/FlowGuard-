@@ -3,8 +3,9 @@ dist/
 .next/
 .turbo/
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!.env.*.example
 *.log
 coverage/
 .DS_Store
