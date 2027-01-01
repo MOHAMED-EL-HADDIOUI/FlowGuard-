@@ -9,8 +9,37 @@ import { OnboardingCard } from '../../components/onboarding-card';
 
 import fetcher, { API_URL } from '../../lib/fetcher';
 
+interface ServiceSummary {
+  id: string;
+  name: string;
+  endpointCount?: number;
+  breakingChanges30d?: number;
+}
+
+interface ServicesResponse {
+  services: ServiceSummary[];
+  onboarding: {
+    status: string;
+    steps: Array<{ id: string; label: string; completed: boolean }>;
+    quickStart: Record<string, string>;
+  };
+}
+
 export default function ServicesPage() {
   const { organization } = useOrganization();
+  const orgId = organization?.id;
+  const { data, error, isLoading } = useSWR<ServicesResponse>(
+    orgId ? `${API_URL}/v1/organizations/${orgId}/services` : null,
+    fetcher,
+    {
+      onErrorRetry: (error, key, config, revalidate, { retryCount }) => {
+        if (retryCount >= 3) return;
+        if (error.status === 404 || error.status === 401) return;
+        setTimeout(() => revalidate({ retryCount }), 5000);
+      },
+    }
+  );
+
   if (!organization) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -21,19 +50,7 @@ export default function ServicesPage() {
       </div>
     );
   }
-  const orgId = organization.id;
-
-  const { data, error, isLoading } = useSWR(
-    `${API_URL}/v1/organizations/${orgId}/services`,
-    fetcher,
-    {
-      onErrorRetry: (error, key, config, revalidate, { retryCount }) => {
-        if (retryCount >= 3) return;
-        if (error.status === 404 || error.status === 401) return;
-        setTimeout(() => revalidate({ retryCount }), 5000);
-      },
-    }
-  );
+  const services: ServiceSummary[] = data?.services ?? [];
 
   if (isLoading) {
     return (
@@ -76,7 +93,6 @@ export default function ServicesPage() {
     );
   }
 
-  const services = data?.services || [];
 
   return (
     <div className="space-y-8">
@@ -113,14 +129,14 @@ export default function ServicesPage() {
         <div className="glass p-5 rounded-2xl flex flex-col gap-1">
           <span className="text-xs font-bold text-red-400 uppercase tracking-wider">Breaking Changes</span>
           <span className="text-2xl font-bold text-red-500">
-            {services.reduce((acc: number, s: any) => acc + (s.breakingChanges30d || 0), 0)}
+            {services.reduce((acc, service) => acc + (service.breakingChanges30d || 0), 0)}
           </span>
         </div>
         <div className="glass p-5 rounded-2xl flex flex-col gap-1">
           <span className="text-xs font-bold text-green-400 uppercase tracking-wider">Fleet Health</span>
           <span className="text-2xl font-bold text-green-500">
             {services.length > 0 
-              ? `${Math.round((services.filter((s: any) => !s.breakingChanges30d || s.breakingChanges30d === 0).length / services.length) * 100)}%`
+              ? `${Math.round((services.filter((service) => !service.breakingChanges30d || service.breakingChanges30d === 0).length / services.length) * 100)}%`
               : '100%'
             }
           </span>
@@ -128,7 +144,7 @@ export default function ServicesPage() {
         <div className="glass p-5 rounded-2xl flex flex-col gap-1">
           <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Total Endpoints</span>
           <span className="text-2xl font-bold">
-            {services.reduce((acc: number, s: any) => acc + (s.endpointCount || 0), 0)}
+            {services.reduce((acc, service) => acc + (service.endpointCount || 0), 0)}
           </span>
         </div>
       </div>
@@ -138,7 +154,7 @@ export default function ServicesPage() {
         <OnboardingCard data={data.onboarding} />
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {services.map((svc: any) => (
+          {services.map((svc) => (
             <Link
               key={svc.id}
               href={`/services/${svc.id}`}
