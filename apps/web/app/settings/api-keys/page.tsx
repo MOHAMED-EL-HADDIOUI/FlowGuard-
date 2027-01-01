@@ -4,8 +4,8 @@ import { useState } from 'react';
 import useSWR, { mutate } from 'swr';
 import { useOrganization } from '@clerk/nextjs';
 import { Key, Plus, Trash2, Copy, Check, Eye, EyeOff, AlertTriangle } from 'lucide-react';
-import fetcher, { API_URL } from '../../lib/fetcher';
-import { formatTimeAgo } from '../../lib/utils';
+import fetcher, { API_URL } from '../../../lib/fetcher';
+import { formatTimeAgo } from '../../../lib/utils';
 
 interface ApiKey {
   id: string;
