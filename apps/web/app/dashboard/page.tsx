@@ -10,12 +10,19 @@ import { OnboardingCard } from '../../components/onboarding-card';
 import fetcher, { API_URL } from '../../lib/fetcher';
 
 interface ServiceSummary {
+  id: string;
+  name: string;
   endpointCount?: number;
   breakingChanges30d?: number;
 }
 
 interface ServicesResponse {
   services: ServiceSummary[];
+  onboarding: {
+    status: string;
+    steps: Array<{ id: string; label: string; completed: boolean }>;
+    quickStart: Record<string, string>;
+  };
 }
 
 export default function DashboardPage() {
@@ -175,7 +182,7 @@ export default function DashboardPage() {
           <OnboardingCard data={data.onboarding} />
         ) : (
           <div className="space-y-4">
-            {services.slice(0, 5).map((service: any) => (
+            {services.slice(0, 5).map((service) => (
               <Link
                 key={service.id}
                 href={`/services/${service.id}`}
