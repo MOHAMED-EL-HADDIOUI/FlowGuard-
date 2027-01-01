@@ -179,7 +179,17 @@ export default function DashboardPage() {
         </div>
 
         {services.length === 0 ? (
-          <OnboardingCard data={data.onboarding} />
+          data?.onboarding ? (
+            <OnboardingCard data={data.onboarding} />
+          ) : (
+            <div className="rounded-xl border border-white/5 bg-white/5 p-6 text-sm text-muted-foreground" role="status">
+              {isLoading
+                ? 'Loading onboarding guidance...'
+                : error
+                  ? 'Unable to load onboarding guidance. Please retry.'
+                  : 'No onboarding guidance is available yet.'}
+            </div>
+          )
         ) : (
           <div className="space-y-4">
             {services.slice(0, 5).map((service) => (
