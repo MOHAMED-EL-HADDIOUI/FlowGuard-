@@ -69,7 +69,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     name: { type: 'text', notNull: true },
     key_hash: { type: 'text', notNull: true, unique: true },
     prefix: { type: 'text', notNull: true },
-    scope: { type: 'text[]', notNull: true, default: "ARRAY['ingest']" },
+    scope: { type: 'text[]', notNull: true, default: pgm.func("ARRAY['ingest']::text[]") },
     created_by: { type: 'uuid', references: 'users' },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
     last_used_at: { type: 'timestamptz' },
