@@ -1,7 +1,7 @@
 import { ClerkProvider, UserButton, OrganizationSwitcher, SignedIn, SignedOut, SignInButton } from "@clerk/nextjs";
 import { dark } from "@clerk/themes";
 import Link from 'next/link';
-import { Shield, Settings, Bell, Menu, AlertTriangle, BarChart3, LayoutDashboard, Activity } from 'lucide-react';
+import { Shield, Settings, Bell, AlertTriangle, BarChart3, LayoutDashboard, Activity } from 'lucide-react';
 import { ProductTour } from '../components/product-tour';
 import { MobileNav } from '../components/mobile-nav';
 import { ClientNavLink } from '../components/client-nav-link';
