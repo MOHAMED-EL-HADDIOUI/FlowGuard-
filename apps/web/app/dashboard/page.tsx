@@ -12,6 +12,7 @@ import fetcher, { API_URL } from '../../lib/fetcher';
 interface ServiceSummary {
   id: string;
   name: string;
+  language?: string | null;
   endpointCount?: number;
   breakingChanges30d?: number;
 }
