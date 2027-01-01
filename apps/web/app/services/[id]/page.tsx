@@ -17,6 +17,22 @@ import fetcher, { API_URL } from '../../../lib/fetcher';
 import { formatTimeAgo } from '../../../lib/utils';
 import type { LucideIcon } from 'lucide-react';
 
+interface EndpointSummary {
+  id: string;
+  method: string;
+  path: string;
+  requestCount?: number;
+  hasBreakingChanges?: boolean;
+}
+
+interface ServiceChange {
+  id: string;
+  endpoint: string;
+  detectedAt: string;
+  severity: string;
+  description: string;
+}
+
 export default function ServiceDetailPage() {
   const params = useParams();
   const serviceId = params.id as string;
@@ -155,7 +171,7 @@ export default function ServiceDetailPage() {
         <div className="p-6" role="tabpanel">
           {selectedTab === 'endpoints' && <EndpointsTab serviceId={serviceId} />}
           {selectedTab === 'changes' && <ChangesTab serviceId={serviceId} />}
-          {selectedTab === 'alerts' && <AlertsTab serviceId={serviceId} />}
+          {selectedTab === 'alerts' && <AlertsTab />}
         </div>
       </div>
     </div>
@@ -201,7 +217,7 @@ function StatCard({
 }
 
 function EndpointsTab({ serviceId }: { serviceId: string }) {
-  const { data, isLoading } = useSWR(
+  const { data, isLoading } = useSWR<{ endpoints: EndpointSummary[] }>(
     `${API_URL}/v1/services/${serviceId}/endpoints`,
     fetcher
   );
@@ -216,7 +232,7 @@ function EndpointsTab({ serviceId }: { serviceId: string }) {
     );
   }
 
-  const endpoints = data?.endpoints || [];
+  const endpoints: EndpointSummary[] = data?.endpoints ?? [];
 
   if (endpoints.length === 0) {
     return (
@@ -229,7 +245,7 @@ function EndpointsTab({ serviceId }: { serviceId: string }) {
 
   return (
     <div className="space-y-4">
-      {endpoints.map((endpoint: any) => (
+      {endpoints.map((endpoint) => (
         <div
           key={endpoint.id}
           className="p-4 rounded-xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors"
@@ -259,7 +275,7 @@ function EndpointsTab({ serviceId }: { serviceId: string }) {
 }
 
 function ChangesTab({ serviceId }: { serviceId: string }) {
-  const { data, isLoading } = useSWR(
+  const { data, isLoading } = useSWR<{ changes: ServiceChange[] }>(
     `${API_URL}/v1/services/${serviceId}/changes`,
     fetcher
   );
@@ -274,7 +290,7 @@ function ChangesTab({ serviceId }: { serviceId: string }) {
     );
   }
 
-  const changes = data?.changes || [];
+  const changes: ServiceChange[] = data?.changes ?? [];
 
   if (changes.length === 0) {
     return (
@@ -287,7 +303,7 @@ function ChangesTab({ serviceId }: { serviceId: string }) {
 
   return (
     <div className="space-y-4">
-      {changes.map((change: any) => (
+      {changes.map((change) => (
         <div
           key={change.id}
           className="p-4 rounded-xl bg-white/5 border border-white/5"
@@ -318,7 +334,7 @@ function ChangesTab({ serviceId }: { serviceId: string }) {
   );
 }
 
-function AlertsTab({ serviceId }: { serviceId: string }) {
+function AlertsTab() {
   return (
     <div className="text-center py-12">
       <AlertTriangle className="mx-auto h-12 w-12 text-muted-foreground mb-4" />
