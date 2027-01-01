@@ -3,6 +3,7 @@ import type { MigrationBuilder } from 'node-pg-migrate';
 export async function up(pgm: MigrationBuilder): Promise<void> {
   // ── Enable UUID extension ─────────────────────────────────────────────
   pgm.sql('CREATE EXTENSION IF NOT EXISTS "pgcrypto"');
+  pgm.sql('CREATE EXTENSION IF NOT EXISTS "pg_trgm"');
 
   // ── organizations ─────────────────────────────────────────────────────
   pgm.createTable('organizations', {
