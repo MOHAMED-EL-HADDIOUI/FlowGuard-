@@ -12,8 +12,8 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "typecheck": "tsc --noEmit",
-    "db:migrate": "node-pg-migrate --database-url-var DATABASE_URL --migration-file-language ts --migrations-dir migrations --tsconfig tsconfig.json --tsx up",
-    "db:migrate:rollback": "node-pg-migrate --database-url-var DATABASE_URL --migration-file-language ts --migrations-dir migrations --tsconfig tsconfig.json --tsx down",
+    "db:migrate": "node scripts/migrate.cjs up",
+    "db:migrate:rollback": "node scripts/migrate.cjs down",
     "db:migrate:create": "node-pg-migrate --database-url-var DATABASE_URL --migration-file-language ts --migrations-dir migrations create",
     "db:seed": "tsx seeds/seed.ts",
     "db:reset": "tsx seeds/reset.ts"
