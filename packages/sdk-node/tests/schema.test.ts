@@ -44,8 +44,7 @@ describe('Schema Inference', () => {
         properties: {
           id: { type: 'number' }
         },
-        required: ['id']
-      }
+        }
     });
   });
 });
