@@ -6,7 +6,6 @@ import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import {
   ArrowLeft,
-  Activity,
   AlertTriangle,
   CheckCircle,
   Clock,
@@ -16,6 +15,7 @@ import {
 } from 'lucide-react';
 import fetcher, { API_URL } from '../../../lib/fetcher';
 import { formatTimeAgo } from '../../../lib/utils';
+import type { LucideIcon } from 'lucide-react';
 
 export default function ServiceDetailPage() {
   const params = useParams();
@@ -43,7 +43,7 @@ export default function ServiceDetailPage() {
           <AlertTriangle className="mx-auto h-12 w-12 text-red-400 mb-4" />
           <h2 className="text-xl font-bold mb-2">Service Not Found</h2>
           <p className="text-muted-foreground mb-4">
-            The service you're looking for doesn't exist or you don't have access to it.
+            The service you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.
           </p>
           <Link
             href="/services"
@@ -135,7 +135,7 @@ export default function ServiceDetailPage() {
               return (
                 <button
                   key={tab.id}
-                  onClick={() => setSelectedTab(tab.id as any)}
+                  onClick={() => setSelectedTab(tab.id as 'endpoints' | 'changes' | 'alerts')}
                   role="tab"
                   aria-selected={selectedTab === tab.id}
                   className={`flex items-center gap-2 px-6 py-4 text-sm font-medium transition-colors border-b-2 ${
@@ -172,7 +172,7 @@ function StatCard({
 }: {
   title: string;
   value: string | number;
-  icon: any;
+  icon: LucideIcon;
   trend: string;
   trendUp: boolean;
   variant?: 'default' | 'success' | 'warning' | 'error';
