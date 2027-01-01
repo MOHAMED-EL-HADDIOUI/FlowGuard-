@@ -9,8 +9,30 @@ import { OnboardingCard } from '../../components/onboarding-card';
 
 import fetcher, { API_URL } from '../../lib/fetcher';
 
+interface ServiceSummary {
+  endpointCount?: number;
+  breakingChanges30d?: number;
+}
+
+interface ServicesResponse {
+  services: ServiceSummary[];
+}
+
 export default function DashboardPage() {
   const { organization } = useOrganization();
+  const orgId = organization?.id;
+  const { data, error, isLoading } = useSWR<ServicesResponse>(
+    orgId ? `${API_URL}/v1/organizations/${orgId}/services` : null,
+    fetcher,
+    {
+      onErrorRetry: (error, key, config, revalidate, { retryCount }) => {
+        if (retryCount >= 3) return;
+        if (error.status === 404 || error.status === 401) return;
+        setTimeout(() => revalidate({ retryCount }), 5000);
+      },
+    }
+  );
+
   if (!organization) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -21,28 +43,12 @@ export default function DashboardPage() {
       </div>
     );
   }
-  const orgId = organization.id;
+  const services: ServiceSummary[] = data?.services ?? [];
 
-  const { data, error, isLoading } = useSWR(
-    `${API_URL}/v1/organizations/${orgId}/services`,
-    fetcher,
-    {
-      onErrorRetry: (error, key, config, revalidate, { retryCount }) => {
-        // Only retry up to 3 times
-        if (retryCount >= 3) return;
-        // Don't retry on 404 or 401
-        if (error.status === 404 || error.status === 401) return;
-        setTimeout(() => revalidate({ retryCount }), 5000);
-      },
-    }
-  );
-
-  const services = data?.services || [];
-  
   // Calculate stats
-  const totalEndpoints = services.reduce((acc: number, s: any) => acc + (s.endpointCount || 0), 0);
-  const breakingChangesCount = services.reduce((acc: number, s: any) => acc + (s.breakingChanges30d || 0), 0);
-  const healthyServices = services.filter((s: any) => !s.breakingChanges30d || s.breakingChanges30d === 0).length;
+  const totalEndpoints = services.reduce((acc, service) => acc + (service.endpointCount || 0), 0);
+  const breakingChangesCount = services.reduce((acc, service) => acc + (service.breakingChanges30d || 0), 0);
+  const healthyServices = services.filter((service) => !service.breakingChanges30d || service.breakingChanges30d === 0).length;
   const healthScore = services.length > 0 ? Math.round((healthyServices / services.length) * 100) : 100;
 
   if (isLoading) {
