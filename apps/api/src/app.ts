@@ -103,5 +103,30 @@ export async function build(opts: BuildOptions = {}): Promise<FastifyInstance> {
   await fastify.register(apiKeyRoutes, { prefix: '/v1' });
   await fastify.register(stripeRoutes);
 
+  // Return 405 when a path exists but the requested HTTP method is not registered.
+  // Keep genuinely unknown paths as stable 404 responses for clients.
+  const supportedMethods = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+  fastify.setNotFoundHandler((request, reply) => {
+    const pathname = new URL(request.url, 'http://localhost').pathname;
+    const allowedMethods = supportedMethods.filter((method) =>
+      fastify.hasRoute({ method, url: pathname }),
+    );
+
+    if (allowedMethods.length > 0) {
+      return reply
+        .header('Allow', allowedMethods.join(', '))
+        .status(405)
+        .send({
+          code: 'METHOD_NOT_ALLOWED',
+          message: `Method ${request.method} is not allowed for this route`,
+        });
+    }
+
+    return reply.status(404).send({
+      code: 'NOT_FOUND',
+      message: 'Route not found',
+    });
+  });
+
   return fastify;
 }
