@@ -220,10 +220,10 @@ export default function DashboardPage() {
                       {service.lastSeenAt ? formatTimeAgo(service.lastSeenAt) : 'Never'}
                     </span>
                   </div>
-                  {service.breakingChanges30d > 0 ? (
+                  {(service.breakingChanges30d ?? 0) > 0 ? (
                     <div className="flex items-center gap-2 text-red-400">
                       <AlertTriangle size={16} />
-                      <span className="font-bold">{service.breakingChanges30d}</span>
+                      <span className="font-bold">{service.breakingChanges30d ?? 0}</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 text-green-400">
