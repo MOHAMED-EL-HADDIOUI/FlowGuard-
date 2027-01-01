@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Shield, Activity, Zap, CheckCircle, ArrowRight, Github } from 'lucide-react';
+import { Shield, Activity, Zap, CheckCircle, ArrowRight, Github, type LucideIcon } from 'lucide-react';
 
 export default function HomePage() {
   return (
@@ -27,7 +27,7 @@ export default function HomePage() {
 
           <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
             FlowGuard automatically detects breaking changes in your API contracts before they reach production.
-            Stop breaking your consumers' integrations.
+            Stop breaking your consumers&apos; integrations.
           </p>
 
           <div className="flex items-center justify-center gap-4">
@@ -124,7 +124,7 @@ export default function HomePage() {
   );
 }
 
-function FeatureCard({ icon: Icon, title, description }: { icon: any; title: string; description: string }) {
+function FeatureCard({ icon: Icon, title, description }: { icon: LucideIcon; title: string; description: string }) {
   return (
     <div className="glass p-6 rounded-2xl space-y-4 hover:bg-white/5 transition-colors">
       <div className="w-12 h-12 bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-400">
