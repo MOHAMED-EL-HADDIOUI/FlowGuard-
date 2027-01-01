@@ -21,6 +21,7 @@ import { slaRoutes } from './routes/sla.js';
 import { collaborationRoutes } from './routes/collaboration.js';
 import { securityRoutes } from './routes/security.js';
 import { apiKeyRoutes } from './routes/api-keys.js';
+import { setupSwagger } from './plugins/swagger.js';
 import auditLogPlugin from './plugins/audit-log.js';
 import clerkAuth from './plugins/clerk.js';
 import { REQUEST_BODY_LIMIT_BYTES } from './constants.js';
@@ -80,8 +81,7 @@ export async function build(opts: BuildOptions = {}): Promise<FastifyInstance> {
   await fastify.register(auditLogPlugin);
 
   // Register Swagger documentation (must be before routes)
-  const swaggerPlugin = await import('./plugins/swagger.js');
-  await fastify.register(swaggerPlugin.default);
+  await setupSwagger(fastify);
 
   // Routes
   await fastify.register(healthRoutes);
