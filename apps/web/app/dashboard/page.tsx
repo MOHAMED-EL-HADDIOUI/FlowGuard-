@@ -13,6 +13,7 @@ interface ServiceSummary {
   id: string;
   name: string;
   language?: string | null;
+  lastSeenAt?: string | null;
   endpointCount?: number;
   breakingChanges30d?: number;
 }
