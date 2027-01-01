@@ -10,7 +10,12 @@ export async function dashboardRoutes(fastify: FastifyInstance) {
   // ── List Services with health ───────────────────────────────────────────
   fastify.get('/organizations/:orgId/services', async (request, reply) => {
     const { orgId } = request.params as { orgId: string };
-    const { env } = request.query as { env?: string };
+    const { env, limit: rawLimit, cursor } = request.query as {
+      env?: string;
+      limit?: string;
+      cursor?: string;
+    };
+    const limit = Math.min(Math.max(Number.parseInt(rawLimit ?? '50', 10) || 50, 1), 100);
 
     const auth = await authenticateApiKey(request, reply, 'read');
     if (!auth) return;
@@ -32,11 +37,15 @@ export async function dashboardRoutes(fastify: FastifyInstance) {
           WHERE ev.service_id = s.id AND ce.has_breaking = true
           AND ce.detected_at > now() - interval '30 days') as "breakingChanges30d"
       FROM services s
-      WHERE s.org_id = $1`,
-      [orgId, env],
+      WHERE s.org_id = $1
+        AND ($3::uuid IS NULL OR s.id > $3::uuid)
+      ORDER BY s.id
+      LIMIT $4`,
+      [orgId, env ?? null, cursor ?? null, limit + 1],
     );
 
-    const services = result.rows;
+    const hasMore = result.rows.length > limit;
+    const services = result.rows.slice(0, limit);
 
     if (services.length === 0) {
       return reply.send({
@@ -57,7 +66,44 @@ export async function dashboardRoutes(fastify: FastifyInstance) {
       });
     }
 
-    return reply.send({ services });
+    return reply.send({
+      services,
+      nextCursor: hasMore ? services[services.length - 1].id : null,
+    });
+  });
+
+  // ── Create Service ──────────────────────────────────────────────────────
+  fastify.post('/organizations/:orgId/services', async (request, reply) => {
+    const { orgId } = request.params as { orgId: string };
+    const auth = await authenticateApiKey(request, reply, 'admin');
+    if (!auth) return;
+
+    if (auth.orgId !== orgId) {
+      return reply.forbidden('You do not have access to this organization');
+    }
+
+    const body = (request.body ?? {}) as { name?: unknown; description?: unknown };
+    const name = typeof body.name === 'string' ? body.name.trim() : '';
+    const description =
+      typeof body.description === 'string' ? body.description.trim() : null;
+
+    if (!name || name.length > 120) {
+      return reply.status(400).send({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Service name must contain between 1 and 120 characters',
+        },
+      });
+    }
+
+    const inserted = await pool.query(
+      `INSERT INTO services (org_id, name, description, created_at)
+       VALUES ($1, $2, $3, NOW())
+       RETURNING id, name, description`,
+      [orgId, name, description],
+    );
+
+    return reply.status(201).send({ service: inserted.rows[0] });
   });
 
   // ── Get Service Detail ──────────────────────────────────────────────────
@@ -141,7 +187,13 @@ export async function dashboardRoutes(fastify: FastifyInstance) {
       return reply.forbidden('Access denied');
     }
 
-    const { limit = 20, offset = 0 } = request.query as any;
+    const { limit = '20', offset = '0', severity } = request.query as {
+      limit?: string;
+      offset?: string;
+      severity?: string;
+    };
+    const parsedLimit = Math.min(Math.max(Number.parseInt(limit, 10) || 20, 1), 100);
+    const parsedOffset = Math.max(Number.parseInt(offset, 10) || 0, 0);
 
     const changes = await pool.query(
       `SELECT ce.*, ep.method, ep.path_pattern as path
@@ -149,14 +201,15 @@ export async function dashboardRoutes(fastify: FastifyInstance) {
       JOIN endpoints ep ON ce.endpoint_id = ep.id
       JOIN environments ev ON ep.env_id = ev.id
       WHERE ev.service_id = $1
+        AND ($4::text IS NULL OR ce.severity_max = $4)
       ORDER BY ce.detected_at DESC
       LIMIT $2 OFFSET $3`,
-      [serviceId, limit, offset],
+      [serviceId, parsedLimit, parsedOffset, severity ?? null],
     );
 
     return reply.send({
       changes: changes.rows,
-      pagination: { offset: parseInt(offset) + changes.rows.length, hasMore: changes.rows.length === parseInt(limit) },
+      pagination: { offset: parsedOffset + changes.rows.length, hasMore: changes.rows.length === parsedLimit },
     });
   });
 
