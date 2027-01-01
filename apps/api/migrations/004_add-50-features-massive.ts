@@ -317,7 +317,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     expires_at: { type: 'timestamptz', notNull: true },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
-  pgm.createIndex('query_cache', ['expires_at'], { where: 'expires_at > now()' });
+  pgm.createIndex('query_cache', ['expires_at']);
 
   // Performance Metrics
   pgm.createTable('performance_metrics', {
@@ -503,7 +503,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
   pgm.createIndex('user_sessions', ['user_id']);
-  pgm.createIndex('user_sessions', ['expires_at'], { where: 'expires_at > now()' });
+  pgm.createIndex('user_sessions', ['expires_at']);
 
   // API Usage Tiers
   pgm.createTable('usage_tiers', {
