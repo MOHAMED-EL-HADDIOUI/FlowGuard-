@@ -60,7 +60,7 @@ export function OnboardingCard({ data }: { data: OnboardingData }) {
 
           <div className="mt-8 p-4 bg-white/5 rounded-xl border border-white/5">
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Once you've integrated the SDK, FlowGuard will automatically discover your API endpoints and begin monitoring for breaking changes.
+              Once you&apos;ve integrated the SDK, FlowGuard will automatically discover your API endpoints and begin monitoring for breaking changes.
             </p>
           </div>
         </div>
