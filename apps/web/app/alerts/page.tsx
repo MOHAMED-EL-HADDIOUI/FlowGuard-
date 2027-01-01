@@ -1,6 +1,25 @@
 'use client';
 
 import { useState } from 'react';
+
+interface AlertRule {
+  id: string;
+  name: string;
+  channel: string;
+  min_severity: string;
+  serviceName?: string | null;
+  config: Record<string, unknown>;
+  created_at: string;
+}
+
+interface Delivery {
+  id: string;
+  status: string;
+  channel: string;
+  severity_max: string;
+  attemptCount: number;
+  createdAt: string;
+}
 import useSWR from 'swr';
 import { useOrganization } from '@clerk/nextjs';
 import { 
@@ -22,6 +41,19 @@ import fetcher, { API_URL } from '../../lib/fetcher';
 
 export default function AlertsPage() {
   const { organization } = useOrganization();
+  const [activeTab, setActiveTab] = useState<'rules' | 'history'>('rules');
+  const orgId = organization?.id;
+
+  const { data: rulesData } = useSWR<{ rules: AlertRule[] }>(
+    orgId ? `${API_URL}/v1/organizations/${orgId}/alert-rules` : null,
+    fetcher
+  );
+
+  const { data: historyData } = useSWR<{ deliveries: Delivery[] }>(
+    organization ? `${API_URL}/v1/webhooks/deliveries?limit=50` : null,
+    fetcher
+  );
+
   if (!organization) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -32,21 +64,8 @@ export default function AlertsPage() {
       </div>
     );
   }
-  const orgId = organization.id;
-  const [activeTab, setActiveTab] = useState<'rules' | 'history'>('rules');
-
-  const { data: rulesData, mutate: mutateRules } = useSWR(
-    `${API_URL}/v1/organizations/${orgId}/alert-rules`,
-    fetcher
-  );
-
-  const { data: historyData } = useSWR(
-    `${API_URL}/v1/webhooks/deliveries?limit=50`,
-    fetcher
-  );
-
-  const rules = rulesData?.rules || [];
-  const deliveries = historyData?.deliveries || [];
+  const rules = rulesData?.rules ?? [];
+  const deliveries = historyData?.deliveries ?? [];
 
   return (
     <div className="space-y-8">
@@ -100,7 +119,7 @@ export default function AlertsPage() {
               </button>
             </div>
           ) : (
-            rules.map((rule: any) => (
+            rules.map((rule) => (
               <div key={rule.id} className="glass p-6 rounded-2xl flex flex-col gap-6 relative group overflow-hidden">
                 <div className="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity flex gap-2">
                   <button className="p-2 bg-white/5 hover:bg-white/10 rounded-lg text-muted-foreground hover:text-white transition-colors">
@@ -186,7 +205,7 @@ export default function AlertsPage() {
                     </td>
                   </tr>
                 ) : (
-                  deliveries.map((delivery: any) => (
+                  deliveries.map((delivery) => (
                     <tr key={delivery.id} className="hover:bg-white/5 transition-colors group">
                       <td className="px-6 py-4">
                         <div className="flex items-center gap-2">
@@ -249,7 +268,7 @@ export default function AlertsPage() {
         <div>
           <h4 className="font-bold text-lg mb-1">Stay ahead of breaking changes</h4>
           <p className="text-muted-foreground text-sm max-w-2xl leading-relaxed">
-            FlowGuard's alerting system monitors every SDK ingestion. If a structural diff exceeds your severity threshold, we'll immediately dispatch notifications to your preferred channels.
+            FlowGuard&apos;s alerting system monitors every SDK ingestion. If a structural diff exceeds your severity threshold, we&apos;ll immediately dispatch notifications to your preferred channels.
           </p>
           <div className="flex gap-4 mt-4">
             <button className="text-sm font-bold text-blue-400 hover:text-blue-300">Read the Guide</button>
