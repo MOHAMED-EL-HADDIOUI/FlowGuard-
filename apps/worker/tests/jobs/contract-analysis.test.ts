@@ -126,8 +126,8 @@ describe('Worker - Contract Analysis Job', () => {
     expect(result.isFirstSchema).toBe(true);
     expect(result.changes).toEqual([]);
     expect(mockDb.query).toHaveBeenCalledWith(
-      expect.stringContaining('INSERT INTO schema_versions'),
-      expect.arrayContaining([expect.anything(), expect.anything(), true])
+      expect.stringContaining('VALUES ($1, $2, true)'),
+      ['ep_001', job.data.schema]
     );
   });
 

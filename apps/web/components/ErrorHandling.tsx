@@ -31,8 +31,17 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     console.error('ErrorBoundary caught error:', error, errorInfo);
 
     // Send to Sentry if available
-    if (typeof window !== 'undefined' && (window as any).Sentry) {
-      (window as any).Sentry.captureException(error, {
+    if (typeof window !== 'undefined') {
+      const sentry = (window as Window & {
+        Sentry?: {
+          captureException: (
+            capturedError: Error,
+            context: { contexts: { react: { componentStack: string | null } } }
+          ) => void;
+        };
+      }).Sentry;
+
+      sentry?.captureException(error, {
         contexts: {
           react: {
             componentStack: errorInfo.componentStack,

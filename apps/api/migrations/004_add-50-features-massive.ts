@@ -317,7 +317,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     expires_at: { type: 'timestamptz', notNull: true },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
-  pgm.createIndex('query_cache', ['expires_at'], { where: 'expires_at > now()' });
+  pgm.createIndex('query_cache', ['expires_at']);
 
   // Performance Metrics
   pgm.createTable('performance_metrics', {
@@ -450,8 +450,13 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     indexed_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
   pgm.createIndex('search_index', ['org_id', 'resource_type']);
-  pgm.createIndex('search_index', ['title'], { method: 'gin', ifNotExists: true });
-  pgm.createIndex('search_index', ['content'], { method: 'gin', ifNotExists: true });
+  // Trigram indexes support substring and fuzzy text search on plain text columns.
+  pgm.sql(
+    'CREATE INDEX IF NOT EXISTS search_index_title_trgm_idx ON search_index USING GIN (title gin_trgm_ops)',
+  );
+  pgm.sql(
+    'CREATE INDEX IF NOT EXISTS search_index_content_trgm_idx ON search_index USING GIN (content gin_trgm_ops)',
+  );
 
   // Search History
   pgm.createTable('search_history', {
@@ -503,7 +508,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
   });
   pgm.createIndex('user_sessions', ['user_id']);
-  pgm.createIndex('user_sessions', ['expires_at'], { where: 'expires_at > now()' });
+  pgm.createIndex('user_sessions', ['expires_at']);
 
   // API Usage Tiers
   pgm.createTable('usage_tiers', {

@@ -12,6 +12,10 @@ jobs:
   pr-info:
     name: PR Information
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -46,7 +50,7 @@ jobs:
             - [ ] Migration required?
             `;
 
-            github.rest.issues.createComment({
+            await github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
@@ -91,8 +95,12 @@ jobs:
             fi
           done
 
+  # Requires the repository Dependency Graph feature to be enabled.
+  # Set the repository variable DEPENDENCY_GRAPH_ENABLED=true after enabling it
+  # in Settings → Security → Code security and analysis.
   dependency-review:
     name: Dependency Review
+    if: ${{ vars.DEPENDENCY_GRAPH_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code

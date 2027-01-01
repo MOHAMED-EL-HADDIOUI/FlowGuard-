@@ -3,6 +3,7 @@ import type { MigrationBuilder } from 'node-pg-migrate';
 export async function up(pgm: MigrationBuilder): Promise<void> {
   // ── Enable UUID extension ─────────────────────────────────────────────
   pgm.sql('CREATE EXTENSION IF NOT EXISTS "pgcrypto"');
+  pgm.sql('CREATE EXTENSION IF NOT EXISTS "pg_trgm"');
 
   // ── organizations ─────────────────────────────────────────────────────
   pgm.createTable('organizations', {
@@ -69,7 +70,7 @@ export async function up(pgm: MigrationBuilder): Promise<void> {
     name: { type: 'text', notNull: true },
     key_hash: { type: 'text', notNull: true, unique: true },
     prefix: { type: 'text', notNull: true },
-    scope: { type: 'text[]', notNull: true, default: "ARRAY['ingest']" },
+    scope: { type: 'text[]', notNull: true, default: pgm.func("ARRAY['ingest']::text[]") },
     created_by: { type: 'uuid', references: 'users' },
     created_at: { type: 'timestamptz', notNull: true, default: pgm.func('now()') },
     last_used_at: { type: 'timestamptz' },

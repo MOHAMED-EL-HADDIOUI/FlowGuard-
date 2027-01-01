@@ -9,8 +9,39 @@ import { OnboardingCard } from '../../components/onboarding-card';
 
 import fetcher, { API_URL } from '../../lib/fetcher';
 
+interface ServiceSummary {
+  id: string;
+  name: string;
+  language?: string | null;
+  lastSeenAt?: string | null;
+  endpointCount?: number;
+  breakingChanges30d?: number;
+}
+
+interface ServicesResponse {
+  services: ServiceSummary[];
+  onboarding: {
+    status: string;
+    steps: Array<{ id: string; label: string; completed: boolean }>;
+    quickStart: Record<string, string>;
+  };
+}
+
 export default function DashboardPage() {
   const { organization } = useOrganization();
+  const orgId = organization?.id;
+  const { data, error, isLoading } = useSWR<ServicesResponse>(
+    orgId ? `${API_URL}/v1/organizations/${orgId}/services` : null,
+    fetcher,
+    {
+      onErrorRetry: (error, key, config, revalidate, { retryCount }) => {
+        if (retryCount >= 3) return;
+        if (error.status === 404 || error.status === 401) return;
+        setTimeout(() => revalidate({ retryCount }), 5000);
+      },
+    }
+  );
+
   if (!organization) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -21,28 +52,12 @@ export default function DashboardPage() {
       </div>
     );
   }
-  const orgId = organization.id;
+  const services: ServiceSummary[] = data?.services ?? [];
 
-  const { data, error, isLoading } = useSWR(
-    `${API_URL}/v1/organizations/${orgId}/services`,
-    fetcher,
-    {
-      onErrorRetry: (error, key, config, revalidate, { retryCount }) => {
-        // Only retry up to 3 times
-        if (retryCount >= 3) return;
-        // Don't retry on 404 or 401
-        if (error.status === 404 || error.status === 401) return;
-        setTimeout(() => revalidate({ retryCount }), 5000);
-      },
-    }
-  );
-
-  const services = data?.services || [];
-  
   // Calculate stats
-  const totalEndpoints = services.reduce((acc: number, s: any) => acc + (s.endpointCount || 0), 0);
-  const breakingChangesCount = services.reduce((acc: number, s: any) => acc + (s.breakingChanges30d || 0), 0);
-  const healthyServices = services.filter((s: any) => !s.breakingChanges30d || s.breakingChanges30d === 0).length;
+  const totalEndpoints = services.reduce((acc, service) => acc + (service.endpointCount || 0), 0);
+  const breakingChangesCount = services.reduce((acc, service) => acc + (service.breakingChanges30d || 0), 0);
+  const healthyServices = services.filter((service) => !service.breakingChanges30d || service.breakingChanges30d === 0).length;
   const healthScore = services.length > 0 ? Math.round((healthyServices / services.length) * 100) : 100;
 
   if (isLoading) {
@@ -166,10 +181,20 @@ export default function DashboardPage() {
         </div>
 
         {services.length === 0 ? (
-          <OnboardingCard data={data.onboarding} />
+          data?.onboarding ? (
+            <OnboardingCard data={data.onboarding} />
+          ) : (
+            <div className="rounded-xl border border-white/5 bg-white/5 p-6 text-sm text-muted-foreground" role="status">
+              {isLoading
+                ? 'Loading onboarding guidance...'
+                : error
+                  ? 'Unable to load onboarding guidance. Please retry.'
+                  : 'No onboarding guidance is available yet.'}
+            </div>
+          )
         ) : (
           <div className="space-y-4">
-            {services.slice(0, 5).map((service: any) => (
+            {services.slice(0, 5).map((service) => (
               <Link
                 key={service.id}
                 href={`/services/${service.id}`}
@@ -195,10 +220,10 @@ export default function DashboardPage() {
                       {service.lastSeenAt ? formatTimeAgo(service.lastSeenAt) : 'Never'}
                     </span>
                   </div>
-                  {service.breakingChanges30d > 0 ? (
+                  {(service.breakingChanges30d ?? 0) > 0 ? (
                     <div className="flex items-center gap-2 text-red-400">
                       <AlertTriangle size={16} />
-                      <span className="font-bold">{service.breakingChanges30d}</span>
+                      <span className="font-bold">{service.breakingChanges30d ?? 0}</span>
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 text-green-400">

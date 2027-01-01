@@ -21,6 +21,7 @@ import { slaRoutes } from './routes/sla.js';
 import { collaborationRoutes } from './routes/collaboration.js';
 import { securityRoutes } from './routes/security.js';
 import { apiKeyRoutes } from './routes/api-keys.js';
+import { setupSwagger } from './plugins/swagger.js';
 import auditLogPlugin from './plugins/audit-log.js';
 import clerkAuth from './plugins/clerk.js';
 import { REQUEST_BODY_LIMIT_BYTES } from './constants.js';
@@ -80,8 +81,7 @@ export async function build(opts: BuildOptions = {}): Promise<FastifyInstance> {
   await fastify.register(auditLogPlugin);
 
   // Register Swagger documentation (must be before routes)
-  const swaggerPlugin = await import('./plugins/swagger.js');
-  await fastify.register(swaggerPlugin.default);
+  await setupSwagger(fastify);
 
   // Routes
   await fastify.register(healthRoutes);
@@ -102,6 +102,31 @@ export async function build(opts: BuildOptions = {}): Promise<FastifyInstance> {
   await fastify.register(securityRoutes, { prefix: '/v1' });
   await fastify.register(apiKeyRoutes, { prefix: '/v1' });
   await fastify.register(stripeRoutes);
+
+  // Return 405 when a path exists but the requested HTTP method is not registered.
+  // Keep genuinely unknown paths as stable 404 responses for clients.
+  const supportedMethods = ['GET', 'HEAD', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'];
+  fastify.setNotFoundHandler((request, reply) => {
+    const pathname = new URL(request.url, 'http://localhost').pathname;
+    const allowedMethods = supportedMethods.filter((method) =>
+      fastify.hasRoute({ method, url: pathname }),
+    );
+
+    if (allowedMethods.length > 0) {
+      return reply
+        .header('Allow', allowedMethods.join(', '))
+        .status(405)
+        .send({
+          code: 'METHOD_NOT_ALLOWED',
+          message: `Method ${request.method} is not allowed for this route`,
+        });
+    }
+
+    return reply.status(404).send({
+      code: 'NOT_FOUND',
+      message: 'Route not found',
+    });
+  });
 
   return fastify;
 }

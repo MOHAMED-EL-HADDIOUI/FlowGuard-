@@ -4,7 +4,6 @@ import useSWR from 'swr';
 import { useOrganization } from '@clerk/nextjs';
 import { 
   Network, 
-  GitBranch, 
   Activity, 
   AlertTriangle, 
   ShieldCheck, 
@@ -18,8 +17,30 @@ import Link from 'next/link';
 
 import fetcher, { API_URL } from '../../lib/fetcher';
 
+interface DependencyNode {
+  id: string;
+  name: string;
+  language?: string;
+  metrics: {
+    consumerCount: number;
+    providerCount: number;
+    breakingChanges30d: number;
+  };
+}
+
+interface DependenciesResponse {
+  nodes: DependencyNode[];
+  edges: unknown[];
+}
+
 export default function ImpactPage() {
   const { organization } = useOrganization();
+  const orgId = organization?.id;
+  const { data, isLoading } = useSWR<DependenciesResponse>(
+    orgId ? `${API_URL}/v1/organizations/${orgId}/dependencies` : null,
+    fetcher
+  );
+
   if (!organization) {
     return (
       <div className="flex items-center justify-center min-h-[60vh]">
@@ -30,15 +51,8 @@ export default function ImpactPage() {
       </div>
     );
   }
-  const orgId = organization.id;
-
-  const { data, error, isLoading } = useSWR(
-    `${API_URL}/v1/organizations/${orgId}/dependencies`,
-    fetcher
-  );
-
-  const nodes = data?.nodes || [];
-  const edges = data?.edges || [];
+  const nodes: DependencyNode[] = data?.nodes ?? [];
+  const edges: unknown[] = data?.edges ?? [];
 
   if (isLoading) {
     return (
@@ -78,7 +92,7 @@ export default function ImpactPage() {
         
         {/* Mock Graph Nodes */}
         <div className="relative w-full h-full flex items-center justify-center">
-           {nodes.slice(0, 5).map((node: any, i: number) => {
+           {nodes.slice(0, 5).map((node, i) => {
              const angle = (i / 5) * Math.PI * 2;
              const x = Math.cos(angle) * 120;
              const y = Math.sin(angle) * 120;
@@ -129,7 +143,7 @@ export default function ImpactPage() {
             <ShieldCheck className="text-blue-400" size={20} />
           </div>
           <div className="text-3xl font-bold mb-1">
-             {nodes.filter((n: any) => n.metrics.consumerCount > 5).length || 2}
+             {nodes.filter((node) => node.metrics.consumerCount > 5).length || 2}
           </div>
           <p className="text-xs text-muted-foreground">Services with 5+ downstream consumers</p>
         </div>
@@ -140,7 +154,7 @@ export default function ImpactPage() {
             <AlertTriangle className="text-red-400" size={20} />
           </div>
           <div className="text-3xl font-bold mb-1">
-            {nodes.reduce((acc: number, n: any) => acc + (n.metrics.breakingChanges30d > 0 ? 1 : 0), 0) || 4}
+            {nodes.reduce((acc, node) => acc + (node.metrics.breakingChanges30d > 0 ? 1 : 0), 0) || 4}
           </div>
           <p className="text-xs text-muted-foreground">Impacted by recent breaking changes</p>
         </div>
@@ -174,7 +188,7 @@ export default function ImpactPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-white/5">
-              {nodes.map((node: any) => (
+              {nodes.map((node) => (
                 <tr key={node.id} className="hover:bg-white/5 transition-colors group">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-3">

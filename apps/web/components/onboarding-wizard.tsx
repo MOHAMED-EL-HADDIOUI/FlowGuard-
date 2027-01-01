@@ -100,7 +100,7 @@ export function OnboardingWizard({ onComplete, onDismiss }: OnboardingWizardProp
         {/* Step Content */}
         <div className="p-6">
           {currentStep === 'create-key' && (
-            <CreateKeyStep onKeyCreated={handleApiKeyCreated} onNext={handleNext} />
+            <CreateKeyStep onKeyCreated={handleApiKeyCreated} />
           )}
           {currentStep === 'install-sdk' && (
             <InstallSdkStep
@@ -111,10 +111,7 @@ export function OnboardingWizard({ onComplete, onDismiss }: OnboardingWizardProp
             />
           )}
           {currentStep === 'verify' && (
-            <VerifyStep
-              selectedLanguage={selectedLanguage}
-              onComplete={onComplete}
-            />
+            <VerifyStep onComplete={onComplete} />
           )}
         </div>
       </div>
@@ -124,17 +121,16 @@ export function OnboardingWizard({ onComplete, onDismiss }: OnboardingWizardProp
 
 function CreateKeyStep({
   onKeyCreated,
-  onNext,
 }: {
   onKeyCreated: (key: string) => void;
-  onNext: () => void;
 }) {
+  const [apiKeyInput, setApiKeyInput] = useState('');
   return (
     <div className="space-y-6">
       <div>
         <h3 className="text-xl font-bold mb-2">Step 1: Create Your API Key</h3>
         <p className="text-muted-foreground">
-          You'll need an API key to authenticate your application with FlowGuard.
+          You&apos;ll need an API key to authenticate your application with FlowGuard.
         </p>
       </div>
 
@@ -155,17 +151,34 @@ function CreateKeyStep({
 
       <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
         <p className="text-sm text-blue-400">
-          <strong>Tip:</strong> After creating your key, copy it and return to this wizard. You'll need it for the next step.
+          <strong>Tip:</strong> After creating your key, copy it and return to this wizard. You&apos;ll need it for the next step.
         </p>
       </div>
 
-      <div className="flex justify-end">
-        <button
-          onClick={onNext}
-          className="bg-white text-black px-6 py-2 rounded-lg font-bold hover:bg-slate-200 transition-colors"
-        >
-          I've Created My Key →
-        </button>
+      <div className="space-y-3">
+        <label htmlFor="flowguard-api-key" className="block text-sm font-medium">
+          Paste the API key you created
+        </label>
+        <input
+          id="flowguard-api-key"
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          value={apiKeyInput}
+          onChange={(event) => setApiKeyInput(event.target.value)}
+          placeholder="fg_live_..."
+          className="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 font-mono text-sm"
+        />
+        <div className="flex justify-end">
+          <button
+            type="button"
+            disabled={!apiKeyInput.trim()}
+            onClick={() => onKeyCreated(apiKeyInput.trim())}
+            className="bg-white text-black px-6 py-2 rounded-lg font-bold hover:bg-slate-200 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            Save Key & Continue →
+          </button>
+        </div>
       </div>
     </div>
   );
@@ -285,7 +298,6 @@ router.Use(middleware.Handler())`,
           code={codeExamples[selectedLanguage]}
           onCopy={() => handleCopy(codeExamples[selectedLanguage])}
           copied={copied}
-          language={selectedLanguage}
         />
       </div>
 
@@ -302,10 +314,8 @@ router.Use(middleware.Handler())`,
 }
 
 function VerifyStep({
-  selectedLanguage,
   onComplete,
 }: {
-  selectedLanguage: string;
   onComplete: () => void;
 }) {
   return (
@@ -357,7 +367,7 @@ function VerifyStep({
 
       <div className="bg-blue-500/10 border border-blue-500/20 rounded-xl p-4">
         <p className="text-sm text-blue-400">
-          <strong>What's next?</strong> FlowGuard will monitor your API traffic, detect schema changes, and alert you before breaking changes reach production.
+          <strong>What&apos;s next?</strong> FlowGuard will monitor your API traffic, detect schema changes, and alert you before breaking changes reach production.
         </p>
       </div>
 
@@ -383,16 +393,14 @@ function CodeBlock({
   code,
   onCopy,
   copied,
-  language,
 }: {
   code: string;
   onCopy: () => void;
   copied: boolean;
-  language?: string;
 }) {
   return (
     <div className="relative">
-      <pre className="bg-black/30 rounded-lg p-4 overflow-x-auto text-sm font-mono">
+      <pre aria-label="Code example" className="bg-black/30 rounded-lg p-4 overflow-x-auto text-sm font-mono">
         <code>{code}</code>
       </pre>
       <button

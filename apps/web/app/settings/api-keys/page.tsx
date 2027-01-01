@@ -4,8 +4,8 @@ import { useState } from 'react';
 import useSWR, { mutate } from 'swr';
 import { useOrganization } from '@clerk/nextjs';
 import { Key, Plus, Trash2, Copy, Check, Eye, EyeOff, AlertTriangle } from 'lucide-react';
-import fetcher, { API_URL } from '../../lib/fetcher';
-import { formatTimeAgo } from '../../lib/utils';
+import fetcher, { API_URL } from '../../../lib/fetcher';
+import { formatTimeAgo } from '../../../lib/utils';
 
 interface ApiKey {
   id: string;
@@ -334,7 +334,7 @@ function NewKeyAlert({ apiKey, onClose }: { apiKey: ApiKey; onClose: () => void 
         <div className="flex-1">
           <h3 className="text-lg font-bold mb-2">API Key Created Successfully</h3>
           <p className="text-sm text-muted-foreground mb-4">
-            Save this key securely. For security reasons, it won't be shown again.
+            Save this key securely. For security reasons, it won&apos;t be shown again.
           </p>
           <div className="flex items-center gap-2 mb-4">
             <code className="flex-1 px-3 py-2 bg-black/30 rounded font-mono text-sm overflow-x-auto">
@@ -361,7 +361,7 @@ function NewKeyAlert({ apiKey, onClose }: { apiKey: ApiKey; onClose: () => void 
             onClick={onClose}
             className="text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
-            I've saved my key
+            I&apos;ve saved my key
           </button>
         </div>
       </div>

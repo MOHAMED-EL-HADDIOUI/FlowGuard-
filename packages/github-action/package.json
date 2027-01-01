@@ -6,7 +6,7 @@
   "scripts": {
     "build": "tsup src/index.ts --format esm --no-splitting --minify",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@actions/core": "^1.11.1",

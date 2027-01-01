@@ -43,7 +43,7 @@ const authPlugin: FastifyPluginAsync = async (fastify) => {
     // SECURITY: Development bypass - only allow in development mode with explicit check
     // This prevents accidental bypass in production if NODE_ENV is misconfigured
     if (token.startsWith('dev_')) {
-      if (config.NODE_ENV !== 'development') {
+      if (config.NODE_ENV !== 'development' && config.NODE_ENV !== 'test') {
         fastify.log.error('Attempted to use dev_ token in non-development environment');
         return reply.status(401).send({
           error: {

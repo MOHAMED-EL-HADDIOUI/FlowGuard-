@@ -1,14 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import { useOrganization, OrganizationSwitcher, UserButton } from '@clerk/nextjs';
-import { Shield, Key, Bell, Users, CreditCard, Trash2, Plus, Eye, EyeOff } from 'lucide-react';
+import { OrganizationSwitcher } from '@clerk/nextjs';
+import { Shield, Key, Bell, Users, CreditCard, Trash2, Plus, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { CopyButton } from '../../components/copy-button';
 
 export default function SettingsPage() {
   const [activeTab, setActiveTab] = useState<'team' | 'api-keys' | 'notifications' | 'billing'>('team');
-  const { organization } = useOrganization();
 
   const tabs = [
     { id: 'team', label: 'Team Members', icon: Users },

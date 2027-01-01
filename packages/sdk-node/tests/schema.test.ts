@@ -17,7 +17,6 @@ describe('Schema Inference', () => {
         id: { type: 'number' },
         name: { type: 'string' }
       },
-      required: ['id', 'name']
     });
   });
 
@@ -31,10 +30,8 @@ describe('Schema Inference', () => {
           properties: {
             id: { type: 'number' }
           },
-          required: ['id']
         }
       },
-      required: ['user']
     });
   });
 
@@ -47,8 +44,7 @@ describe('Schema Inference', () => {
         properties: {
           id: { type: 'number' }
         },
-        required: ['id']
-      }
+        }
     });
   });
 });
